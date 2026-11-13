@@ -2,7 +2,7 @@
 
 namespace Plot.WebApi.DTOs
 {
-    public class UsuarioAutenticacaoDTO : IValidatableObject
+    public class UsuarioAtualizacaoDTO : IValidatableObject
     {
         [Required, StringLength(100)]
         public string Nome { get; set; } = string.Empty;

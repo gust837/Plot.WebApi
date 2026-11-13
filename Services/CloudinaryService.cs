@@ -24,7 +24,7 @@ namespace Plot.WebApi.Services
                 || !string.Equals(url.Host, "res.cloudinary.com", StringComparison.OrdinalIgnoreCase))
             return false;
 
-            var match = Regex.Match(url.AbsolutePath, $@"^/(?i:{Regex.Escape(_settings.CloudName)})/image/upload/v[0-9]/(plot/(?:filmes|usuarios)/[0-9a-fA-F{{32}})\.[^/]+$");
+            var match = Regex.Match(url.AbsolutePath, $@"^/(?i:{Regex.Escape(_settings.CloudName)})/image/upload/v[0-9]/(plot/(?:filmes|usuarios)/[0-9a-fA-F{{32}}])\.[^/]+$");
 
             if (!match.Success) return false;
 
@@ -32,7 +32,7 @@ namespace Plot.WebApi.Services
 
             try
             {
-                return (await Cliente.DestroyAsync(new DeletionParams(publicId))).Result == "ok";
+                return (await Cliente.DestroyAsync(new DeletionParams(publicId) { Invalidate = true})).Result == "ok";
             }
             catch (Exception erro)
             {
@@ -76,7 +76,7 @@ namespace Plot.WebApi.Services
                 throw new HttpRequestException("Falha ao comunicar com o Cloudinary.", erro);
             }
 
-            return resultado.Error is null && resultado.SecureUrl is not null ? resultado.SecureUrl.ToString() : throw new HttpRequestException("O Cloudinary não conseguiu salvar a imagem.")
+            return resultado.Error is null && resultado.SecureUrl is not null ? resultado.SecureUrl.ToString() : throw new HttpRequestException("O Cloudinary não conseguiu salvar a imagem.");
         }
     }
 }

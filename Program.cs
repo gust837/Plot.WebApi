@@ -1,9 +1,14 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Plot.WebApi.BdContextPlot;
 using Plot.WebApi.Interfaces;
 using Plot.WebApi.Repositories;
 using Plot.WebApi.Services;
 using Plot.WebApi.Utils;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,14 +24,61 @@ builder.Services.AddScoped<IImagemService, CloudinaryService>();
 
 builder.Services.AddControllers();
 
+var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? throw new InvalidOperationException("Configure a sessão jwt.");
+
+if (string.IsNullOrWhiteSpace(jwt.Issuer) || string.IsNullOrWhiteSpace(jwt.Audience) || Encoding.UTF8.GetByteCount(jwt.Key) < 32 || jwt.ExpirationMinutes is < 1 or > 1440)
+    throw new InvalidOperationException("Configure Jwt:Issuer, Jwt:Audience, Jwt:ExpirationMinutes e Jwt:Key (mínimo de 32 bytes)");
+
+builder.Services.AddSingleton(jwt);
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.MapInboundClaims = false;
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwt.Issuer,
+        ValidateAudience = true,
+        ValidAudience = jwt.Audience,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
+        RequireSignedTokens = true,
+        RequireExpirationTime = true,
+        ClockSkew = TimeSpan.Zero,
+        NameClaimType = JwtRegisteredClaimNames.Sub,
+        RoleClaimType = ClaimTypes.Role
+    };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context => {
+            var idTexto = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if(!int.TryParse(idTexto, out var id))
+            {
+                context.Fail("Token sem Id de usuário");
+                return;
+            }
+
+            var repositorio = context.HttpContext.RequestServices.GetRequiredService<IUsuarioRepository>();
+            var usuario = await repositorio.BuscarPorId(id);
+            if(usuario is null || !usuario.Ativo || context.Principal?.FindFirstValue(ClaimTypes.Role) != usuario.TipoUsuario)
+                context.Fail("Usuário inativo, inexistente ou com permissão alterada");
+           }
+    };
+});
+
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen(options => options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
-{
-    Title = "Plot.WebApi",
-    Version = "v1",
-    Description = "Api de filmes, genero e usuarios."
-}));
+builder.Services.AddSwaggerGen(options =>{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
+    {
+        Title = "Plot.WebApi",
+        Version = "v1",
+        Description = "Api de filmes, genero e usuarios."
+    });
+
+    options.InferSecuritySchemes();
+    options.OperationFilter < SwaggerAuthorizeOperationFilter>();
+   });
 
 var app = builder.Build();
 
@@ -42,6 +94,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+
+app.UseAuthorization();
 
 app.MapControllers();
 
