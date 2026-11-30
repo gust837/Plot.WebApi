@@ -1,6 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Plot.WebApi.DTOs;
 using Plot.WebApi.Interfaces;
 using Plot.WebApi.Models;
@@ -41,13 +43,13 @@ namespace Plot.WebApi.Controllers
         }
 
         [HttpPost]
-        [Authorize]
+        [AllowAnonymous]
         [Consumes("multipart/form-data")]
-        [RequestSizeLimit(11 * 1024 *1024)]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Cadastrar([FromForm] UsuarioDTO dto)
         {
             if (dto.ArquivoImagem is not null && !_imageService.IsConfigured)
-                return Problem("Confirme as credencias do Cloudinary para enviar imagens.", statusCode: 503);
+                return Problem("Configure as credenciais do Cloudinary para enviar imagens.", statusCode: 503);
 
             string? novaUrl = null;
             try
@@ -63,8 +65,8 @@ namespace Plot.WebApi.Controllers
                 Nome = dto.Nome,
                 Email = dto.Email,
                 Senha = dto.Senha,
-                TipoUsuario = "Usuario",
-                Ativo = true,
+                TipoUsuario = dto.TipoUsuario,
+                Ativo = dto.Ativo, // modificar aq
                 FotoPerfil = novaUrl ?? (string.IsNullOrWhiteSpace(dto.FotoPerfil) ? null : dto.FotoPerfil)
             };
 
@@ -82,19 +84,17 @@ namespace Plot.WebApi.Controllers
         }
 
         [HttpPut("{id:int}")]
-        [AllowAnonymous]
+        [Authorize]
         [Consumes("multipart/form-data")]
         [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Atualizar(int id, [FromForm] UsuarioAtualizacaoDTO dto)
         {
-            if(!PodeAcessar(id)) return Forbid();
-
+            if (!PodeAcessar(id)) return Forbid();
             var atual = await _usuarioRepository.BuscarPorId(id);
-            if (atual is null)
-                return NotFound();
+            if (atual is null) return NotFound();
 
             if (dto.ArquivoImagem is not null && !_imageService.IsConfigured)
-                return Problem("Confirme as credencias do Cloudinary para enviar imagens.", statusCode: 503);
+                return Problem("Configure as credenciais do Cloudinary para enviar imagens.", statusCode: 503);
 
             string? novaUrl = null;
             try
@@ -114,8 +114,13 @@ namespace Plot.WebApi.Controllers
                     Nome = dto.Nome,
                     Email = dto.Email,
                     Senha = dto.Senha ?? string.Empty,
-                    TipoUsuario = atual.TipoUsuario,
-                    Ativo = atual.Ativo,
+                    TipoUsuario = User.IsInRole("Admin")
+                    ? dto.TipoUsuario ?? atual.TipoUsuario
+                    : atual.TipoUsuario,
+                    Ativo = User.IsInRole("Admin")
+                    ? dto.Ativo ?? atual.Ativo
+                    : atual.Ativo,
+                    // Ativo = dto.Ativo,
                     FotoPerfil = foto
                 });
             }
@@ -133,19 +138,16 @@ namespace Plot.WebApi.Controllers
 
         [HttpDelete("{id:int}")]
         [Authorize]
-        public async Task<IActionResult> Deletar(int id)
+        public async Task<IActionResult> Excluir(int id)
         {
             if (!PodeAcessar(id)) return Forbid();
-
             if (await _usuarioRepository.BuscarPorId(id) is null) return NotFound();
-
             await _usuarioRepository.Deletar(id);
             return NoContent();
         }
 
-
         private bool PodeAcessar(int id) => User.IsInRole("Admin")
             || (int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var usuarioId) && usuarioId == id);
-
     }
+
 }

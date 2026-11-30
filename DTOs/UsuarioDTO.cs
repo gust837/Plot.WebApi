@@ -4,11 +4,11 @@ namespace Plot.WebApi.DTOs
 {
     public class UsuarioDTO : IValidatableObject
     {
-        [Required(ErrorMessage = "O nome do usuário é obrigatório")]
+        [Required(ErrorMessage = "O nome do usuário é obrigatório.")]
         [StringLength(100)]
         public string Nome { get; set; } = string.Empty;
 
-        [Required(ErrorMessage = "O email é obrigatório")]
+        [Required(ErrorMessage = "O e-mail é obrigatório.")]
         [EmailAddress]
         [StringLength(50)]
         public string Email { get; set; } = string.Empty;
@@ -21,12 +21,16 @@ namespace Plot.WebApi.DTOs
 
         public IFormFile? ArquivoImagem { get; set; }
 
+        public bool Ativo { get; set; } = true; // acrescentei aqui
+        public string? TipoUsuario { get; set; } // acrescentei aqui
+
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (ArquivoImagem is not null && !string.IsNullOrWhiteSpace(FotoPerfil))
-            {
-                yield return new ValidationResult("Envie Arquivo Imagem ou Foto Perfil, não os dois", new[] {nameof(ArquivoImagem), nameof(FotoPerfil)} );
-            }
+                yield return new ValidationResult(
+                    "Envie ArquivoImagem ou FotoPerfil, não os dois.",
+                    new[] { nameof(ArquivoImagem), nameof(FotoPerfil) }
+                    );
         }
     }
 }

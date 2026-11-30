@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Plot.WebApi.DTOs;
@@ -38,7 +38,7 @@ namespace Plot.WebApi.Controllers
         public async Task<IActionResult> BuscarPorId(int id)
         {
             var filme = await _filmeRepository.BuscarPorId(id);
-            return filme is not null ? NotFound() : Ok(filme);
+            return filme is null ? NotFound() : Ok(filme);
         }
 
         [HttpPost]
@@ -47,7 +47,7 @@ namespace Plot.WebApi.Controllers
         [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Cadastrar([FromForm] FilmeDTO dto)
         {
-            var generos = await BuscarGeneros(dto.IdGeneros);
+            var generos = await BuscarGeneros(dto.IdGeneros ?? new List<int>());
             if (generos is null) return BadRequest("Um ou mais Ids de gêneros não existem.");
 
             if (dto.ArquivoImagem is not null && !_imagemService.IsConfigured)
@@ -145,7 +145,7 @@ namespace Plot.WebApi.Controllers
             Sinopse = dto.Sinopse,
             DataLancamento = dto.DataLancamento,
             Duracao = dto.Duracao,
-            UrlImagem = dto.UrlImagem,
+            UrlImagem = imagemCapa,
             IdGenero = generos
         };
     }

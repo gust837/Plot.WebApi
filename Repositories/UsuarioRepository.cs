@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Plot.WebApi.BdContextPlot;
 using Plot.WebApi.Interfaces;
 using Plot.WebApi.Models;
@@ -25,6 +25,7 @@ namespace Plot.WebApi.Repositories
                 usuarioExistente.Email = usuario.Email;
                 usuarioExistente.TipoUsuario = usuario.TipoUsuario;
                 usuarioExistente.Ativo = usuario.Ativo;
+                usuarioExistente.FotoPerfil = usuario.FotoPerfil;
                 if (!string.IsNullOrEmpty(usuario.Senha))
                 {
                     usuarioExistente.Senha = Criptografia.GerarHash(usuario.Senha);

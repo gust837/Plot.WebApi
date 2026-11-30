@@ -1,4 +1,4 @@
-﻿using CloudinaryDotNet;
+using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using Microsoft.Extensions.Options;
 using Plot.WebApi.Utils;
@@ -14,7 +14,7 @@ namespace Plot.WebApi.Services
 
         private Cloudinary Cliente => new (new Account (_settings.CloudName, _settings.ApiKey, _settings.ApiSecret));
 
-        public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.CloudName) && !string.IsNullOrWhiteSpace( _settings.ApiKey) && !string.IsNullOrWhiteSpace( _settings.ApiKey);
+        public bool IsConfigured => !string.IsNullOrWhiteSpace(_settings.CloudName) && !string.IsNullOrWhiteSpace(_settings.ApiKey) && !string.IsNullOrWhiteSpace(_settings.ApiSecret);
 
         public async Task<bool> DeleteImagemAsync(string imagemUrl)
         {
@@ -24,7 +24,7 @@ namespace Plot.WebApi.Services
                 || !string.Equals(url.Host, "res.cloudinary.com", StringComparison.OrdinalIgnoreCase))
             return false;
 
-            var match = Regex.Match(url.AbsolutePath, $@"^/(?i:{Regex.Escape(_settings.CloudName)})/image/upload/v[0-9]/(plot/(?:filmes|usuarios)/[0-9a-fA-F{{32}}])\.[^/]+$");
+            var match = Regex.Match(url.AbsolutePath, $@"^/(?i:{Regex.Escape(_settings.CloudName)})/image/upload/v[0-9]+/(plot/(?:filmes|usuarios)/[0-9a-fA-F]{{32}})\.[^\./]+$");
 
             if (!match.Success) return false;
 

@@ -12,17 +12,18 @@ namespace Plot.WebApi.DTOs
 
         [MinLength(8)]
         public string? Senha { get; set; }
-
         public string? FotoPerfil { get; set; }
 
         public IFormFile? ArquivoImagem { get; set; }
 
+        public bool? Ativo { get; set; }    // acrescentei aqui
+        public string? TipoUsuario { get; set; } // acrescentei aqui
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
             if (ArquivoImagem is not null && !string.IsNullOrWhiteSpace(FotoPerfil))
-            {
-                yield return new ValidationResult("Envie Arquivo Imagem ou Foto Perfil, não os dois.", new[] {nameof(ArquivoImagem), nameof(FotoPerfil)});
-            }
+                yield return new ValidationResult(
+                    "Envie ArquivoImagem ou FotoPerfil, não os dois.",
+                    new[] { nameof(ArquivoImagem), nameof(FotoPerfil) });
         }
     }
 }
